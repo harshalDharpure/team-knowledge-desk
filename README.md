@@ -6,9 +6,11 @@ Team Knowledge Desk is a hands-on exploration of a difficult enterprise search p
 
 Choose a fictional identity, search a small synthetic knowledge base, and inspect the sources visible to that role. The search filters documents by tenant and role **before** calculating relevance scores.
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-4169c9?style=flat-square) ![Status](https://img.shields.io/badge/status-local%20prototype-f0a36b?style=flat-square) ![Data](https://img.shields.io/badge/data-synthetic-6876d4?style=flat-square)
+![Python](https://img.shields.io/badge/Python-3.10%2B-4169c9?style=flat-square) ![Status](https://img.shields.io/badge/status-live%20prototype-f0a36b?style=flat-square) ![Data](https://img.shields.io/badge/data-synthetic-6876d4?style=flat-square)
 
-> **Current stage:** retrieval foundation and optional model integration. It is **not yet a complete RAG product**: no model provider has been connected or verified, and there is no public deployment, real authentication, persistent document store, vector search, or independent security audit.
+**[Open the live synthetic demo](https://team-knowledge-desk.vercel.app/)**
+
+> **Current stage:** retrieval foundation and optional model integration. It is **not yet a complete RAG product**: no model provider has been connected or verified, and there is no real authentication, persistent document store, vector search, or independent security audit. Public answer generation is disabled.
 
 ## ✨ Try the idea
 
@@ -17,7 +19,7 @@ Choose a fictional identity, search a small synthetic knowledge base, and inspec
 3. Compare the visible sources. The fictional budget document is available to the manager, not the employee.
 4. Try **South · Employee** to see a separate fictional tenant.
 
-The roles are a demonstration: anyone using the local interface can switch them. They are **not** real user identities or access controls suitable for sensitive data. Do not expose this server publicly or enter real company information.
+The roles are a demonstration: anyone using the interface can switch them. They are **not** real user identities or access controls suitable for sensitive data. Do not enter real company information. The public demo contains only fictional documents; the development server itself binds to localhost.
 
 ## 🧭 How it works
 
@@ -66,7 +68,7 @@ python -m unittest -v
 python evaluate.py
 ```
 
-The current smoke evaluation contains five handcrafted synthetic questions. The most recent local run retrieved the expected document in the top three for **5/5** questions and passed two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. The test suite also checks that adding an inaccessible document does not change an authorized user's ranking.
+The current smoke evaluation contains five handcrafted synthetic questions. The most recent local run retrieved the expected document in the top three for **5/5** questions and passed two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. The test suite also checks that adding an inaccessible document does not change an authorized user's ranking. On 13 December 2026, the public page, employee/manager retrieval behavior, and disabled public generation endpoint were checked.
 
 ## 🛠️ What comes next
 
