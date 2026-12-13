@@ -80,3 +80,11 @@ The Python tests require no third-party packages; the interface test additionall
 ## 🤝 Feedback
 
 If you try the project, an issue describing a retrieval failure, confusing explanation, or reproducible bug is genuinely useful. For a broader tour, see [Harshal's portfolio](https://enterprise-ai-portfolio.vercel.app/).
+
+## 🧩 The five-project collection
+
+- [Team Knowledge Desk](https://github.com/harshalDharpure/team-knowledge-desk) · [Live demo](https://team-knowledge-desk.vercel.app/)
+- [Financial Report Explorer](https://github.com/harshalDharpure/financial-report-explorer) · [Live demo](https://financial-report-explorer.vercel.app/)
+- [Incident Investigation Hub](https://github.com/harshalDharpure/incident-investigation-hub) · [Live demo](https://incident-investigation-hub.vercel.app/)
+- [Policy & Contract Tracker](https://github.com/harshalDharpure/policy-contract-tracker) · [Live demo](https://policy-contract-tracker.vercel.app/)
+- [Retrieval Quality Workbench](https://github.com/harshalDharpure/retrieval-quality-workbench) · [Live demo](https://retrieval-quality-workbench.vercel.app/)
