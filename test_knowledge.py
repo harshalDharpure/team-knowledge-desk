@@ -11,6 +11,8 @@ from app import Handler
 from generation import generate, ModelUnavailable
 from knowledge import DOCUMENTS, search
 from evaluate import evaluate
+from api.search import handler as PublicSearch
+from api.answer import handler as PublicAnswer
 
 class RetrievalTests(unittest.TestCase):
     def test_roles_and_tenants_are_filtered_before_retrieval(self):
@@ -62,6 +64,24 @@ class HttpTests(unittest.TestCase):
             self.assertEqual(error.exception.code, 503)
         finally:
             server.shutdown(); server.server_close(); thread.join()
+
+    def test_public_handlers_enforce_simulated_scope_and_disable_generation(self):
+        for handler, expected_status in [(PublicSearch, 200), (PublicAnswer, 503)]:
+            server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                body = json.dumps({'query': 'training budget', 'profile': 'north-employee'}).encode()
+                request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/test', data=body)
+                if expected_status == 200:
+                    with urllib.request.urlopen(request) as response:
+                        self.assertNotIn('FIN-01', [d['id'] for d in json.load(response)['sources']])
+                else:
+                    with self.assertRaises(urllib.error.HTTPError) as error:
+                        urllib.request.urlopen(request)
+                    self.assertEqual(error.exception.code, expected_status)
+            finally:
+                server.shutdown(); server.server_close(); thread.join()
 
 if __name__ == '__main__':
     unittest.main()
