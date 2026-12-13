@@ -41,13 +41,23 @@ class ModelTests(unittest.TestCase):
             generate('question', [])
 
     def test_provider_receives_only_supplied_sources(self):
-        environment = {'TKD_MODEL_ENDPOINT': 'https://provider.example/v1/chat/completions', 'TKD_MODEL_API_KEY': 'test-only', 'TKD_MODEL_NAME': 'test-model'}
+        environment = {'TKD_MODEL_API_KEY': 'test-only'}
         response = json.dumps({'choices': [{'message': {'content': 'Remote work requires approval [HR-01].'}}]}).encode()
-        with patch.dict(os.environ, environment, clear=True), patch('generation.urlopen', return_value=io.BytesIO(response)) as mock:
+        with patch.dict(os.environ, environment, clear=True), patch('generation.build_opener') as mock:
+            mock.return_value.open.return_value = io.BytesIO(response)
             result = generate('remote work', [{'id': 'HR-01', 'title': 'Policy', 'excerpt': 'Manager approval.'}])
-            request = mock.call_args.args[0]
+            request = mock.return_value.open.call_args.args[0]
             self.assertIn('HR-01', request.data.decode())
+            self.assertEqual(json.loads(request.data)['model'], 'openrouter/free')
+            self.assertEqual(request.full_url, 'https://openrouter.ai/api/v1/chat/completions')
             self.assertEqual(result['citations'], ['HR-01'])
+
+    def test_model_cannot_cite_unretrieved_sources(self):
+        response = json.dumps({'choices': [{'message': {'content': 'Claim [SECRET-01].'}}]}).encode()
+        with patch.dict(os.environ, {'TKD_MODEL_API_KEY': 'test-only'}, clear=True), patch('generation.build_opener') as mock:
+            mock.return_value.open.return_value = io.BytesIO(response)
+            with self.assertRaises(ModelUnavailable):
+                generate('question', [{'id': 'HR-01', 'title': 'Policy', 'excerpt': 'Fictional text.'}])
 
 class HttpTests(unittest.TestCase):
     def test_http_search_and_unconfigured_answer(self):
@@ -73,15 +83,34 @@ class HttpTests(unittest.TestCase):
             try:
                 body = json.dumps({'query': 'training budget', 'profile': 'north-employee'}).encode()
                 request = urllib.request.Request(f'http://127.0.0.1:{server.server_port}/api/test', data=body)
-                if expected_status == 200:
-                    with urllib.request.urlopen(request) as response:
-                        self.assertNotIn('FIN-01', [d['id'] for d in json.load(response)['sources']])
-                else:
-                    with self.assertRaises(urllib.error.HTTPError) as error:
-                        urllib.request.urlopen(request)
-                    self.assertEqual(error.exception.code, expected_status)
+                with patch.dict(os.environ, {}, clear=True):
+                    if expected_status == 200:
+                        with urllib.request.urlopen(request) as response:
+                            self.assertNotIn('FIN-01', [d['id'] for d in json.load(response)['sources']])
+                    else:
+                        with self.assertRaises(urllib.error.HTTPError) as error:
+                            urllib.request.urlopen(request)
+                        self.assertEqual(error.exception.code, expected_status)
             finally:
                 server.shutdown(); server.server_close(); thread.join()
+
+    def test_public_generation_is_bounded_and_uses_filtered_sources(self):
+        server = ThreadingHTTPServer(('127.0.0.1', 0), PublicAnswer)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f'http://127.0.0.1:{server.server_port}/api/answer'
+            with patch('api.answer.generate', return_value={'answer': 'Review [HR-01]', 'citations': ['HR-01']}) as model:
+                body = json.dumps({'query': 'remote work', 'profile': 'north-employee'}).encode()
+                with urllib.request.urlopen(urllib.request.Request(url, data=body)) as response:
+                    self.assertEqual(json.load(response)['result']['citations'], ['HR-01'])
+                self.assertTrue(all(item['id'] != 'FIN-01' for item in model.call_args.args[1]))
+                bad = json.dumps({'query': 'arbitrary input', 'profile': 'north-employee'}).encode()
+                with self.assertRaises(urllib.error.HTTPError) as error:
+                    urllib.request.urlopen(urllib.request.Request(url, data=bad))
+                self.assertEqual(error.exception.code, 400)
+        finally:
+            server.shutdown(); server.server_close(); thread.join()
 
 if __name__ == '__main__':
     unittest.main()

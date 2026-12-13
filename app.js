@@ -31,7 +31,7 @@ document.querySelector('#answer').addEventListener('click', async () => {
   panel.hidden = false; document.querySelector('#answer-text').textContent = 'Generating…';
   try {
     const data=await request('/api/answer', payload());
-    if (version === requestVersion) document.querySelector('#answer-text').textContent=data.result.answer;
+    if (version === requestVersion) document.querySelector('#answer-text').textContent=data.result.answer + (data.result.citations.length ? '\n\nSources cited: ' + data.result.citations.join(', ') : '');
   } catch(error) { if (version === requestVersion) document.querySelector('#answer-text').textContent=error.message; }
 });
 function clearStaleResults() {
