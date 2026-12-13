@@ -1,4 +1,4 @@
-"""Permission-aware lexical retrieval over a small synthetic corpus.
+"""Permission-aware dual lexical retrieval over a small synthetic corpus.
 
 This is a local development foundation, not an identity or production security system.
 """
@@ -18,6 +18,21 @@ PROFILES = {'north-employee': ('north', 'employee'), 'north-manager': ('north', 
 def tokenize(text):
     return re.findall(r'[a-z0-9]+', text.lower())
 
+def trigrams(word):
+    return {word[i:i+3] for i in range(len(word)-2)}
+
+def fuzzy_similarity(query_term, document_terms):
+    """Best character-trigram Dice similarity; lexical typo tolerance, not semantics."""
+    query_grams = trigrams(query_term)
+    if not query_grams:
+        return 0.0
+    best = 0.0
+    for term in document_terms:
+        grams = trigrams(term)
+        if grams:
+            best = max(best, 2 * len(query_grams & grams) / (len(query_grams) + len(grams)))
+    return best if best >= 0.4 else 0.0
+
 def search(query, profile, documents=DOCUMENTS, limit=4):
     if not isinstance(query, str) or not query.strip() or len(query) > 300:
         raise ValueError('Query must contain 1 to 300 characters')
@@ -30,9 +45,30 @@ def search(query, profile, documents=DOCUMENTS, limit=4):
     visible = [d for d in documents if d['tenant'] == tenant and role in d['roles']]
     query_terms = list(dict.fromkeys(tokenize(query)))
     corpus = [Counter(tokenize(doc['title'] + ' ' + doc['text'])) for doc in visible]
+    lengths = [sum(counts.values()) for counts in corpus]
+    average_length = sum(lengths) / len(lengths) if lengths else 0
+    exact_scores, fuzzy_scores = [], []
+    for counts, length in zip(corpus, lengths):
+        exact = 0.0
+        for term in query_terms:
+            frequency = counts[term]
+            if not frequency:
+                continue
+            document_frequency = sum(term in row for row in corpus)
+            inverse_frequency = math.log(1 + (len(corpus) - document_frequency + 0.5) / (document_frequency + 0.5))
+            denominator = frequency + 1.2 * (0.25 + 0.75 * length / average_length)
+            exact += inverse_frequency * frequency * 2.2 / denominator
+        exact_scores.append(exact)
+        fuzzy_scores.append(sum(fuzzy_similarity(term, counts) for term in query_terms))
+
+    def ranking(scores):
+        return {index: rank for rank, index in enumerate(sorted((i for i, value in enumerate(scores) if value > 0), key=lambda i: (-scores[i], visible[i]['id'])), 1)}
+
+    exact_ranks, fuzzy_ranks = ranking(exact_scores), ranking(fuzzy_scores)
     results = []
-    for document, counts in zip(visible, corpus):
-        score = sum(counts[term] * (1 + math.log(1 + len(visible) / (1 + sum(term in row for row in corpus)))) for term in query_terms)
+    for index, document in enumerate(visible):
+        score = sum(1 / (60 + ranks[index]) for ranks in (exact_ranks, fuzzy_ranks) if index in ranks)
         if score:
-            results.append({'id': document['id'], 'title': document['title'], 'excerpt': document['text'], 'score': round(score, 4)})
+            channels = (['keyword'] if index in exact_ranks else []) + (['typo-tolerant'] if index in fuzzy_ranks else [])
+            results.append({'id': document['id'], 'title': document['title'], 'excerpt': document['text'], 'score': round(score, 6), 'match_channels': channels})
     return sorted(results, key=lambda item: (-item['score'], item['id']))[:limit]

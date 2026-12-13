@@ -19,7 +19,7 @@ form.addEventListener('submit', async event => {
     message.textContent = data.sources.length ? `${data.sources.length} matching source(s) for this simulated identity.` : 'No matching authorized sources found.';
     data.sources.forEach(source => {
       const card=document.createElement('article'); card.className='source';
-      const id=document.createElement('small'); id.textContent=source.id;
+      const id=document.createElement('small'); id.textContent=source.id + ' · ' + source.match_channels.join(' + ');
       const title=document.createElement('h4'); title.textContent=source.title;
       const excerpt=document.createElement('p'); excerpt.textContent=source.excerpt;
       card.append(id,title,excerpt); sources.append(card);

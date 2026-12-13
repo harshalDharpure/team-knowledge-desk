@@ -33,7 +33,7 @@ flowchart LR
     E -->|No| G[Retrieval remains available]
 ```
 
-The current ranker uses lexical term frequency and inverse-document-frequency-style scoring. It computes ranking statistics **only over authorized documents**. It does not yet use embeddings, a vector database, or semantic reranking.
+The ranker combines BM25-style keyword search with character-trigram typo tolerance using reciprocal rank fusion. Both channels and their ranking statistics operate **only over authorized documents**. This is hybrid lexical retrieval, not semantic search; it does not yet use embeddings, a vector database, or semantic reranking.
 
 ## 🚀 Run locally
 
@@ -67,7 +67,7 @@ python evaluate.py
 node --test ui.test.js
 ```
 
-The Python tests require no third-party packages; the interface test additionally requires Node.js. The smoke evaluation contains five handcrafted synthetic questions. The most recent local run retrieved the expected document in the top three for **5/5** questions and passed two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. Tests also check that adding an inaccessible document does not change an authorized user's ranking and that stale results are cleared when switching identities. On 13 December 2026, the public page and employee/manager retrieval behavior were checked; generation is unverified until a provider key is available.
+The Python tests require no third-party packages; the interface test additionally requires Node.js. The smoke evaluation contains six handcrafted synthetic questions, including a typo. Run `python evaluate.py` to see recall@3, MRR@3, individual results, and two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. Tests also check that adding an inaccessible document does not change an authorized user's ranking and that stale results are cleared when switching identities. On 13 December 2026, the public page and employee/manager retrieval behavior were checked; generation is unverified until a provider key is available.
 
 ## 🛠️ What comes next
 

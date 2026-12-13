@@ -35,6 +35,11 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(report['recall_at_3'], 1.0)
         self.assertTrue(all(report['authorization_checks'].values()))
 
+    def test_typo_tolerant_search_remains_permission_filtered(self):
+        result = search('passwrods', 'north-employee')
+        self.assertTrue(any(item['id'] == 'SEC-01' and 'typo-tolerant' in item['match_channels'] for item in result))
+        self.assertNotIn('FIN-01', [item['id'] for item in search('budjet training', 'north-employee')])
+
 class ModelTests(unittest.TestCase):
     def test_missing_model_reports_unavailable(self):
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(ModelUnavailable):
