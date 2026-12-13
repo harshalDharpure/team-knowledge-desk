@@ -66,9 +66,10 @@ Source IDs mentioned by the model are listed, but the application does **not** v
 ```powershell
 python -m unittest -v
 python evaluate.py
+node --test ui.test.js
 ```
 
-The current smoke evaluation contains five handcrafted synthetic questions. The most recent local run retrieved the expected document in the top three for **5/5** questions and passed two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. The test suite also checks that adding an inaccessible document does not change an authorized user's ranking. On 13 December 2026, the public page, employee/manager retrieval behavior, and disabled public generation endpoint were checked.
+The Python tests require no third-party packages; the interface test additionally requires Node.js. The smoke evaluation contains five handcrafted synthetic questions. The most recent local run retrieved the expected document in the top three for **5/5** questions and passed two example role/tenant checks. This tiny, hand-built set is a development check, **not a general benchmark or a claim of production accuracy**. Tests also check that adding an inaccessible document does not change an authorized user's ranking and that stale results are cleared when switching identities. On 13 December 2026, the public page, employee/manager retrieval behavior, and disabled public generation endpoint were checked.
 
 ## 🛠️ What comes next
 
